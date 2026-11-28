@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { QRCodeSVG } from 'qrcode.react'
-import { AlertCircle, ArrowLeft, Check, Copy, Users } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { AlertCircle, ArrowLeft, QrCode, Users } from 'lucide-react'
 import { api } from '../api.ts'
 import type { MatchItem, ProjectSummary } from '../types.ts'
+import { QrCard } from '../components/QrCard.tsx'
 import { Avatar, EmptyState, MatchMeter, PageHeader, SkeletonList } from '../components/ui.tsx'
 
 export default function ProjectPage() {
@@ -12,7 +12,6 @@ export default function ProjectPage() {
   const [p, setP] = useState<ProjectSummary | null>(null)
   const [matches, setMatches] = useState<MatchItem[]>([])
   const [err, setErr] = useState('')
-  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -24,17 +23,6 @@ export default function ProjectPage() {
       .catch(() => {})
     return () => { active = false }
   }, [id])
-
-  const copyCode = async () => {
-    if (!p?.join_code) return
-    try {
-      await navigator.clipboard?.writeText(p.join_code)
-    } catch {
-      // ignore clipboard errors
-    }
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
-  }
 
   if (err) {
     return (
@@ -68,16 +56,27 @@ export default function ProjectPage() {
         )}
       </article>
 
-      {p.join_code && (
-        <article className="card center">
-          <h3>Invite teammates</h3>
-          <p className="muted">Have a teammate scan this QR code in the Join tab</p>
-          <div className="qr-box">
-            <QRCodeSVG value={p.join_code} size={156} bgColor="#ffffff" fgColor="#0f172a" includeMargin />
+      {p.join_code ? (
+        <QrCard
+          title="Invite teammates"
+          subtitle="Scan in the Join tab or download this QR card to share"
+          value={p.join_code}
+          codeLabel={`Invite Code: ${p.join_code}`}
+          copyValue={p.join_code}
+          filename={`squadup-${p.title}-qr.png`}
+          footer={`Join "${p.title}" · Code ${p.join_code}`}
+        />
+      ) : (
+        <article className="card">
+          <div className="row">
+            <div>
+              <h3>Want to join this team?</h3>
+              <p className="muted">Scan a teammate's downloaded QR or enter their invite code.</p>
+            </div>
+            <Link to="/join" className="btn soft small">
+              <QrCode size={15} /> Join
+            </Link>
           </div>
-          <button type="button" className="btn soft small" onClick={() => void copyCode()} style={{ alignSelf: 'center' }}>
-            {copied ? <><Check size={15} /> Copied {p.join_code}</> : <><Copy size={15} /> Code: {p.join_code}</>}
-          </button>
         </article>
       )}
 

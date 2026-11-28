@@ -10,6 +10,7 @@ import ProjectPage from './pages/ProjectPage.tsx'
 import Agent from './pages/Agent.tsx'
 import Profile from './pages/Profile.tsx'
 import Join from './pages/Join.tsx'
+import QrHub from './pages/QrHub.tsx'
 
 const TABS: [string, LucideIcon, string][] = [
   ['/', Compass, 'Explore'],
@@ -111,6 +112,7 @@ export default function App() {
           <Route path="/project/:id" element={<ProjectPage />} />
           <Route path="/agent" element={<Agent />} />
           <Route path="/join" element={<Join />} />
+          <Route path="/qr" element={<QrHub />} />
           <Route path="/profile" element={<Profile onLogout={logout} onLock={() => { setLocked(true); void unlock() }} />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>

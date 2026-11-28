@@ -16,6 +16,8 @@ export interface ProjectSummary {
   domain: string
   needed_skills: string[]
   owner: { id: string; name: string }
+  is_member?: boolean
+  member_count?: number
   join_code?: string
   members?: UserProfile[]
 }

@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Check, Fingerprint, Inbox, LogOut, Monitor, Moon, Sun } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Check, ExternalLink, Fingerprint, Inbox, LogOut, Monitor, Moon, QrCode, Sun } from 'lucide-react'
 import { api } from '../api.ts'
 import { isNative } from '../native.ts'
 import { getTheme, setTheme } from '../theme.ts'
 import type { ThemeChoice } from '../theme.ts'
-import type { InboxMessage, UserProfile } from '../types.ts'
+import type { InboxMessage, ProjectSummary, UserProfile } from '../types.ts'
+import { QrCard } from '../components/QrCard.tsx'
 import { Avatar, EmptyState, PageHeader, SkeletonList } from '../components/ui.tsx'
 
 export default function Profile({ onLogout, onLock }: { onLogout: () => void; onLock?: () => void }) {
   const [me, setMe] = useState<UserProfile | null>(null)
+  const [myTeams, setMyTeams] = useState<ProjectSummary[]>([])
+  const [selectedTeamId, setSelectedTeamId] = useState('')
+  const [qrMode, setQrMode] = useState<'team' | 'profile'>('team')
   const [skills, setSkills] = useState('')
   const [msgs, setMsgs] = useState<InboxMessage[]>([])
   const [theme, setT] = useState<'system' | 'light' | 'dark'>(getTheme() || 'system')
@@ -28,6 +33,15 @@ export default function Profile({ onLogout, onLock }: { onLogout: () => void; on
       .catch((error: Error) => {
         if (active) setErr(error.message)
       })
+    api.projects()
+      .then((projects) => {
+        if (!active) return
+        const joined = projects.filter((p) => p.is_member && p.join_code)
+        setMyTeams(joined)
+        if (joined[0]) setSelectedTeamId(joined[0].id)
+        else setQrMode('profile')
+      })
+      .catch(() => {})
     api.messages()
       .then((m) => { if (active) setMsgs(m) })
       .catch(() => {})
@@ -71,6 +85,8 @@ export default function Profile({ onLogout, onLock }: { onLogout: () => void; on
     setTheme((t === 'system' ? null : t) as ThemeChoice)
   }
 
+  const activeTeam = myTeams.find((t) => t.id === selectedTeamId) || myTeams[0]
+
   return (
     <>
       <PageHeader
@@ -92,6 +108,71 @@ export default function Profile({ onLogout, onLock }: { onLogout: () => void; on
           </div>
         </div>
       </article>
+
+      <div className="section-head">
+        <span className="section-label">My QR & Team Pass</span>
+        <Link to="/qr" className="btn soft small">
+          <ExternalLink size={14} /> QR Hub
+        </Link>
+      </div>
+
+      {myTeams.length > 0 && (
+        <div className="segmented" role="group" aria-label="QR mode">
+          <button type="button" className={qrMode === 'team' ? 'on' : ''} onClick={() => setQrMode('team')}>
+            Team QR ({myTeams.length})
+          </button>
+          <button type="button" className={qrMode === 'profile' ? 'on' : ''} onClick={() => setQrMode('profile')}>
+            My Profile QR
+          </button>
+        </div>
+      )}
+
+      {qrMode === 'team' && myTeams.length > 1 && (
+        <div className="scroller" role="region" aria-label="Choose team QR">
+          {myTeams.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`badge ${activeTeam?.id === t.id ? 'on' : ''}`}
+              aria-pressed={activeTeam?.id === t.id}
+              onClick={() => setSelectedTeamId(t.id)}
+            >
+              {t.title}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {qrMode === 'team' && activeTeam?.join_code ? (
+        <QrCard
+          title={activeTeam.title}
+          subtitle="Download PNG or share this QR so teammates can join"
+          value={activeTeam.join_code}
+          codeLabel={`Invite Code: ${activeTeam.join_code}`}
+          copyValue={activeTeam.join_code}
+          filename={`squadup-${activeTeam.title}-qr.png`}
+          footer={`Join "${activeTeam.title}" · Code ${activeTeam.join_code}`}
+          visitTo={`/project/${activeTeam.id}`}
+          visitLabel="Open team"
+          size={156}
+        />
+      ) : (
+        <QrCard
+          title={me.name}
+          subtitle="Download your builder QR or visit QR Hub to join other teams"
+          value={JSON.stringify({ type: 'squadup-user', id: me.id, name: me.name, skills: me.skills })}
+          codeLabel={me.skills.slice(0, 3).join(' · ') || me.email}
+          filename={`squadup-${me.name}-builder-qr.png`}
+          footer={me.college || me.email}
+          visitTo="/join"
+          visitLabel="Join a team"
+          size={156}
+        />
+      )}
+
+      <Link to="/join" className="btn soft full">
+        <QrCode size={17} /> Scan or upload QR to join another team
+      </Link>
 
       <form className="card" onSubmit={(e) => void save(e)}>
         <h3>Edit details</h3>

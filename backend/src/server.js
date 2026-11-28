@@ -66,7 +66,7 @@ async function syncUserSkills(userId, skillsInput) {
   }
 }
 
-function formatProject(p, { withMembers = false, showCode = false } = {}) {
+function formatProject(p, { withMembers = false, showCode = false, isMember = false } = {}) {
   const needed = (p.roles || []).map((r) => r.skill?.name || r.roleName)
   const out = {
     id: p.id,
@@ -76,6 +76,8 @@ function formatProject(p, { withMembers = false, showCode = false } = {}) {
     needed_skills: needed,
     roles: (p.roles || []).map((r) => ({ id: r.id, roleName: r.roleName, skill: r.skill?.name || null })),
     owner: { id: p.owner.id, name: p.owner.name },
+    is_member: Boolean(isMember),
+    member_count: (p.members || []).length,
   }
   if (showCode) out.join_code = p.joinCode
   if (withMembers) {
@@ -167,7 +169,8 @@ app.get('/api/projects', auth, async (req, res) => {
   })
   const out = []
   for (const p of projects) {
-    const formatted = formatProject(p)
+    const isMember = p.ownerId === req.user.id || (p.members || []).some((m) => m.userId === req.user.id)
+    const formatted = formatProject(p, { showCode: isMember, isMember })
     const blob = `${formatted.title} ${formatted.description} ${formatted.domain}`.toLowerCase()
     if (!blob.includes(q)) continue
     if (!selected.length) {
@@ -208,13 +211,14 @@ app.post('/api/projects', auth, async (req, res) => {
   }
 
   const full = await prisma.project.findUnique({ where: { id: project.id }, include: PROJECT_INCLUDE })
-  res.status(201).json(formatProject(full, { withMembers: true, showCode: true }))
+  res.status(201).json(formatProject(full, { withMembers: true, showCode: true, isMember: true }))
 })
 
 app.get('/api/projects/:pid', auth, async (req, res) => {
   const p = await prisma.project.findUnique({ where: { id: req.params.pid }, include: PROJECT_INCLUDE })
   if (!p) return res.status(404).json({ error: 'Project not found' })
-  res.json(formatProject(p, { withMembers: true, showCode: p.ownerId === req.user.id }))
+  const isMember = p.ownerId === req.user.id || (p.members || []).some((m) => m.userId === req.user.id)
+  res.json(formatProject(p, { withMembers: true, showCode: isMember, isMember }))
 })
 
 app.get('/api/projects/:pid/matches', auth, async (req, res) => {
@@ -237,7 +241,7 @@ app.post('/api/projects/join', auth, async (req, res) => {
     create: { projectId: p.id, userId: req.user.id, roleName: 'Member' },
   })
   const full = await prisma.project.findUnique({ where: { id: p.id }, include: PROJECT_INCLUDE })
-  res.json(formatProject(full, { withMembers: true }))
+  res.json(formatProject(full, { withMembers: true, showCode: true, isMember: true }))
 })
 
 // ---------- join requests ----------
