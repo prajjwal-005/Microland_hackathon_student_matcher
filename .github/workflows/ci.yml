@@ -32,7 +32,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: web-dist
-          path: dist
+          path: web/dist
+          # Fail loudly if the build output moves again, instead of uploading nothing.
+          if-no-files-found: error
           retention-days: 7
 
   android:
@@ -59,7 +61,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: web-dist
-          path: dist
+          path: web/dist
 
       - name: Sync Capacitor
         run: npx cap sync android

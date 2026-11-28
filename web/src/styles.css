@@ -427,3 +427,34 @@ button.badge { min-height: 34px; cursor: pointer; font-family: inherit; }
   display: flex; flex-direction: column; gap: 6px;
   font-size: 0.9rem;
 }
+
+/* In-app banner for push notifications that arrive while the app is open. */
+.push-toast {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 12px; right: 12px;
+  max-width: 516px;
+  margin: 0 auto;
+  z-index: 30;
+  display: flex; align-items: stretch;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.push-toast-body {
+  flex: 1;
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 4px 12px 14px;
+  background: none; border: 0; color: inherit; font: inherit;
+  text-align: left; cursor: pointer;
+}
+.push-toast-body svg { color: var(--primary); flex-shrink: 0; margin-top: 2px; }
+.push-toast-body span { display: flex; flex-direction: column; gap: 2px; font-size: 0.88rem; }
+.push-toast-body strong { font-size: 0.92rem; }
+.push-toast-close {
+  padding: 0 14px;
+  background: none; border: 0; color: var(--muted); cursor: pointer;
+}

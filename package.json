@@ -4,10 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
+    "dev": "vite web --host",
     "build": "tsc -b web && vite build web",
     "lint": "eslint .",
-    "preview": "vite preview",
+    "preview": "vite preview web",
     "android": "npm run build && cap sync android && cap open android"
   },
   "dependencies": {

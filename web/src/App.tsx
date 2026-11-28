@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
-import { Compass, QrCode, Search, User, WifiOff } from 'lucide-react'
+import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { Bell, Compass, QrCode, Search, User, WifiOff, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api, getToken, setToken } from './api.ts'
-import { isNative, registerPush, unregisterPush } from './native.ts'
+import { PUSH_RECEIVED_EVENT, getPushToken, isNative, registerPush } from './native.ts'
+import type { PushMessage } from './native.ts'
 import { useBiometricLock } from './biometric/useBiometricLock'
 import { LockScreen } from './biometric/LockScreen'
 import Login from './pages/Login.tsx'
@@ -23,6 +24,8 @@ const TABS: [string, LucideIcon, string][] = [
 export default function App() {
   const [authed, setAuthed] = useState(Boolean(getToken()))
   const [offline, setOffline] = useState(false)
+  const [notice, setNotice] = useState<PushMessage | null>(null)
+  const navigate = useNavigate()
   // Only lock when someone is signed in: there's nothing to protect otherwise.
   const lock = useBiometricLock(authed)
 
@@ -40,52 +43,35 @@ export default function App() {
     }
   }, [])
 
+  // A notification that arrives while the app is open shows as a banner for a few seconds.
   useEffect(() => {
-  if (!authed || !isNative || window.SquadUpNative?.isPushReady?.() !== true) return
+    const onPush = (e: Event) => setNotice((e as CustomEvent<PushMessage>).detail)
+    window.addEventListener(PUSH_RECEIVED_EVENT, onPush)
+    return () => window.removeEventListener(PUSH_RECEIVED_EVENT, onPush)
+  }, [])
 
-  let active = true
-  let removeListener: (() => Promise<void>) | undefined
-  const sessionToken = getToken()
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), 6000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
-  async function startPush() {
-    const { PushNotifications } = await import('@capacitor/push-notifications')
-    if (!active) return
-
-    const listener = await PushNotifications.addListener('registration', ({ value }) => {
-      if (active && sessionToken && getToken() === sessionToken) {
-        void api.pushToken(value).catch(() => {
-          console.warn('Could not save the device push token')
-        })
-      }
-    })
-
-    if (!active) {
-      await listener.remove()
-      return
+  useEffect(() => {
+    if (authed && isNative) {
+      void registerPush((t) => {
+        void api.pushToken(t).catch(() => {})
+      })
     }
+  }, [authed])
 
-    removeListener = () => listener.remove()
-    await registerPush()
-  }
-
-  void startPush().catch(() => console.warn('Push registration failed'))
-
-  return () => {
-    active = false
-    void removeListener?.()
-  }
-}, [authed])
-
-  const logout = async () => {
-  try {
-    await unregisterPush()
-  } catch {
-    console.warn('Could not unregister this device from push notifications')
-  } finally {
+  const logout = () => {
+    // Stop this device getting the signed-out user's notifications. Sent before the
+    // login token is cleared, because the request needs it.
+    const pushToken = getPushToken()
+    if (pushToken) void api.removePushToken(pushToken).catch(() => {})
     setToken(null)
     setAuthed(false)
   }
-}
 
   if (!authed) {
     return (
@@ -112,6 +98,27 @@ export default function App() {
       {offline && (
         <div className="banner" role="status">
           <WifiOff size={15} /> Offline mode · showing saved data
+        </div>
+      )}
+      {notice && (
+        <div className="push-toast" role="status">
+          <button
+            type="button"
+            className="push-toast-body"
+            onClick={() => {
+              navigate(notice.route)
+              setNotice(null)
+            }}
+          >
+            <Bell size={18} />
+            <span>
+              <strong>{notice.title}</strong>
+              {notice.body}
+            </span>
+          </button>
+          <button type="button" className="push-toast-close" aria-label="Dismiss" onClick={() => setNotice(null)}>
+            <X size={16} />
+          </button>
         </div>
       )}
       <main>

@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import type {
   DraftInvite,
   InboxMessage,
@@ -84,7 +85,13 @@ export const api = {
   me: () => request<UserProfile>('/api/me'),
   updateMe: (b: { name: string; bio: string; availability: string; college?: string; skills: string[] }) =>
     request<UserProfile>('/api/me', { method: 'PUT', body: b }),
-  pushToken: (token: string) => request<{ ok: boolean }>('/api/me/push-token', { method: 'POST', body: { token } }),
+  pushToken: (token: string) =>
+    request<{ ok: boolean }>('/api/me/push-token', {
+      method: 'POST',
+      body: { token, platform: Capacitor.getPlatform() },
+    }),
+  removePushToken: (token: string) =>
+    request<{ ok: boolean }>('/api/me/push-token', { method: 'DELETE', body: { token } }),
   projects: (q = '', skills: string[] | string = []) => {
     const skillParam = Array.isArray(skills) ? skills.join(',') : skills
     return request<ProjectSummary[]>(`/api/projects?q=${encodeURIComponent(q)}&skill=${encodeURIComponent(skillParam)}`)

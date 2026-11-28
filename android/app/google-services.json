@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "304285725630",
-    "project_id": "squadup-63268",
-    "storage_bucket": "squadup-63268.firebasestorage.app"
+    "project_number": "937985851017",
+    "project_id": "squadup-6b7c7",
+    "storage_bucket": "squadup-6b7c7.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:304285725630:android:022e11db108d5bae6c3fef",
+        "mobilesdk_app_id": "1:937985851017:android:506b17c77653cade215058",
         "android_client_info": {
           "package_name": "com.teamx.com"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCankiEm5CsdKC-14p_g8KP3GszK3O7JdM"
+          "current_key": "AIzaSyA_umyKNtA4CTOwZHLy1z-Yauh6OP9_7wo"
         }
       ],
       "services": {

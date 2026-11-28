@@ -1,16 +1,11 @@
 import { Router } from 'express'
 import crypto from 'node:crypto'
-import { prisma, USER_INCLUDE } from '../db.js'
+import { prisma, PROJECT_INCLUDE, USER_INCLUDE } from '../db.js'
 import { auth } from '../middleware/auth.js'
 import { formatUser, norm, rankUsers } from '../matching.js'
+import { sendPush } from '../push.js'
 
 const router = Router()
-
-const PROJECT_INCLUDE = {
-  owner: true,
-  roles: { include: { skill: true } },
-  members: { include: { user: { include: USER_INCLUDE } } },
-}
 
 function formatProject(p, { withMembers = false, showCode = false } = {}) {
   const needed = (p.roles || []).map((r) => r.skill?.name || r.roleName)
@@ -106,6 +101,7 @@ router.post('/projects/join', auth, async (req, res) => {
   const code = String(req.body?.code || '').trim()
   const p = await prisma.project.findUnique({ where: { joinCode: code }, include: PROJECT_INCLUDE })
   if (!p) return res.status(404).json({ error: 'Invalid code' })
+  const already = p.ownerId === req.user.id || p.members.some((m) => m.userId === req.user.id)
   await prisma.membership.upsert({
     where: { projectId_userId: { projectId: p.id, userId: req.user.id } },
     update: {},
@@ -113,6 +109,13 @@ router.post('/projects/join', auth, async (req, res) => {
   })
   const full = await prisma.project.findUnique({ where: { id: p.id }, include: PROJECT_INCLUDE })
   res.json(formatProject(full, { withMembers: true }))
+  if (!already) {
+    void sendPush(prisma, [p.ownerId], {
+      title: 'New teammate',
+      body: `${req.user.name} joined ${p.title}`,
+      route: `/project/${p.id}`,
+    })
+  }
 })
 
 

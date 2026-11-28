@@ -21,7 +21,7 @@ model User {
   memberships   Membership[]
   joinRequests  JoinRequest[]
   actions       AgentAction[]
-  pushDevices   PushDevice[]
+  pushTokens    PushToken[]
 }
 
 model Skill {
@@ -35,8 +35,9 @@ model UserSkill {
   userId  String
   skillId Int
   level   Int
-  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  skill   Skill @relation(fields: [skillId], references: [id])
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill   Skill  @relation(fields: [skillId], references: [id])
+
   @@id([userId, skillId])
   @@index([skillId])
 }
@@ -62,6 +63,7 @@ model ProjectRole {
   skillId   Int?
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   skill     Skill?  @relation(fields: [skillId], references: [id])
+
   @@index([projectId])
 }
 
@@ -72,6 +74,7 @@ model Membership {
   joinedAt  DateTime @default(now())
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@id([projectId, userId])
   @@index([userId])
 }
@@ -84,6 +87,7 @@ model JoinRequest {
   status    String  @default("pending")
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([projectId, status])
 }
 
@@ -99,9 +103,12 @@ model AgentAction {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-model PushDevice {
+// One row per device that can receive push notifications (Firebase Cloud Messaging).
+// A token belongs to whoever registered it last, so a shared phone follows its current user.
+model PushToken {
   token     String   @id
   userId    String
+  platform  String   @default("android")
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 

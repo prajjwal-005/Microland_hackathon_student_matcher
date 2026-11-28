@@ -31,27 +31,25 @@ router.put('/me', auth, async (req, res) => {
   res.json(formatUser(updated))
 })
 
-router.post('/me/push-token', auth, async (req, res, next) => {
-  const token = req.body?.token
+// ---------- push notifications ----------
+// The app sends its FCM token after login; one row per device.
+router.post('/me/push-token', auth, async (req, res) => {
+  const token = String(req.body?.token || '').trim()
+  if (!token || token.length > 4096) return res.status(400).json({ error: 'token required' })
+  const platform = String(req.body?.platform || 'android').slice(0, 20)
+  await prisma.pushToken.upsert({
+    where: { token },
+    update: { userId: req.user.id, platform },
+    create: { token, userId: req.user.id, platform },
+  })
+  res.json({ ok: true })
+})
 
-  if (typeof token !== 'string' || !token.trim()) {
-    return res.status(400).json({ error: 'Push token required' })
-  }
-
-  const deviceToken = token.trim()
-  const userId = req.user.id
-
-  try {
-    await prisma.pushDevice.upsert({
-      where: { token: deviceToken },
-      create: { token: deviceToken, userId },
-      update: { userId },
-    })
-
-    return res.json({ ok: true })
-  } catch (error) {
-    return next(error)
-  }
+// Called on sign-out, so this device stops getting the previous user's notifications.
+router.delete('/me/push-token', auth, async (req, res) => {
+  const token = String(req.body?.token || '').trim()
+  if (token) await prisma.pushToken.deleteMany({ where: { token, userId: req.user.id } })
+  res.json({ ok: true })
 })
 
 router.get('/users', auth, async (req, res) => {

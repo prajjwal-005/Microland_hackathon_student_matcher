@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { prisma, USER_INCLUDE } from '../db.js'
 import { auth } from '../middleware/auth.js'
 import { formatUser } from '../matching.js'
+import { sendPush } from '../push.js'
 
 const router = Router()
 
@@ -18,6 +19,13 @@ router.post('/projects/:pid/requests', auth, async (req, res) => {
   })
 
   res.status(201).json(jr)
+  if (p.ownerId !== req.user.id) {
+    void sendPush(prisma, [p.ownerId], {
+      title: 'Join request',
+      body: `${req.user.name} wants to join ${p.title}`,
+      route: `/project/${p.id}`,
+    })
+  }
 })
 
 router.get('/projects/:pid/requests', auth, async (req, res) => {
@@ -73,6 +81,14 @@ router.post('/requests/:rid/respond', auth, async (req, res) => {
   }
 
   res.json(updated)
+  void sendPush(prisma, [jr.userId], {
+    title: status === 'accepted' ? "You're in!" : 'Join request declined',
+    body:
+      status === 'accepted'
+        ? `${req.user.name} accepted you into ${jr.project.title}`
+        : `${req.user.name} declined your request for ${jr.project.title}`,
+    route: `/project/${jr.projectId}`,
+  })
 })
 
 export default router
