@@ -69,6 +69,14 @@ function mulberry32(seed) {
 }
 
 async function main() {
+  if (process.argv.includes('--if-empty')) {
+    const existingUsers = await prisma.user.count()
+    if (existingUsers > 0) {
+      console.log(`Database already seeded (${existingUsers} users) - skipping.`)
+      return
+    }
+  }
+
   const rng = mulberry32(42)
   const pick = (arr) => arr[Math.floor(rng() * arr.length)]
   const sample = (arr, k) => {

@@ -86,6 +86,7 @@ function formatProject(p, { withMembers = false, showCode = false, isMember = fa
   return out
 }
 
+app.get('/', (_req, res) => res.json({ ok: true, service: 'SquadUp API', health: '/api/health' }))
 app.get('/api/health', (_req, res) => res.json({ ok: true, engine: 'node-prisma' }))
 
 // ---------- auth ----------

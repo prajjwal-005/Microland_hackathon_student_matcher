@@ -8,7 +8,8 @@ import type {
   UserProfile,
 } from './types'
 
-const envUrl = import.meta.env.VITE_API_URL || ''
+const rawEnvUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
+const envUrl = rawEnvUrl && !/^https?:\/\//i.test(rawEnvUrl) ? `https://${rawEnvUrl}` : rawEnvUrl
 const isLocalBrowser = !Capacitor.isNativePlatform() && typeof window !== 'undefined' && window.location.hostname === 'localhost'
 const BASE = isLocalBrowser && !envUrl.startsWith('https://') ? 'http://localhost:5000' : (envUrl || 'http://localhost:5000')
 
